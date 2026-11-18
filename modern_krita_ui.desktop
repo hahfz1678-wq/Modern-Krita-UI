@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=modern_krita_ui
+X-Python-2-Compatible=false
+X-Krita-Manual=Manual.html
+Name=Modern Krita UI
+Comment=Modern flat adaptive UI theme & per-theme accent customizer for Krita.

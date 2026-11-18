@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Modern Krita UI</title>
+  <style>
+    body { font-family: sans-serif; line-height: 1.5; padding: 12px; }
+    h2 { color: #365578; margin-bottom: 4px; }
+    code { background: #f0f0f0; padding: 2px 5px; border-radius: 3px; font-size: 0.9em; }
+    ul { padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <h2>Modern Krita UI (v1.1.0)</h2>
+  <p>
+    A lightweight, <b>native-first flat and rounded visual skin</b> for Krita that seamlessly
+    adapts to any native Krita color scheme (<i>Krita darker</i>, <i>Krita dark</i>, <i>Krita neutral</i>,
+    <i>Krita bright</i>, <i>Breeze Dark/Light</i>, etc.) while allowing customizable per-theme accent colors.
+  </p>
+
+  <h3>Customizing Accent Color</h3>
+  <p>
+    Go to <b>Tools &rarr; Scripts &rarr; Modern Krita UI: Choose Accent Color...</b>
+    to select from curated presets or pick any custom color. Each native Krita theme remembers its own accent
+    in your application data folder (<code>modern_krita_ui_data/config.json</code>).
+  </p>
+
+  <h3>Theme Switching Notes</h3>
+  <ul>
+    <li><b>Switching accent colors</b> for the current theme takes effect instantly (<b>~1 second</b>).</li>
+    <li>
+      <b>Switching full native themes</b> in <i>Settings &rarr; Themes</i> (e.g. from dark to bright)
+      takes about <b>~20 seconds</b> because Krita and Qt reload styles across all application windows, panels,
+      and thousands of child widgets.
+    </li>
+  </ul>
+</body>
+</html>

@@ -1,0 +1,843 @@
+/*
+    MODERN KRITA UI (Native-First Surgical Skin: Flat + Rounded + Adaptive Accent & Background)
+*/
+
+/* ==========================================================
+   1. DASAR JENDELA & CELAH PANEL (TANPA MENGUBAH FONT BAWAAN)
+   ========================================================== */
+
+QMainWindow,
+QMdiArea {
+    background-color: {{BG_GAP}};
+    color: {{TEXT_MAIN}};
+}
+
+QMainWindow::separator {
+    background-color: {{BG_GAP}};
+    width: 3px;
+    height: 3px;
+    border: none;
+}
+
+QMainWindow::separator:hover {
+    background-color: {{BORDER_SUBTLE}};
+}
+
+QSplitter::handle {
+    background-color: {{BG_GAP}};
+}
+
+QSplitter::handle:hover {
+    background-color: {{BORDER_SUBTLE}};
+}
+
+/* ==========================================================
+   2. MENU UTAMA & POPUP MENU (FLAT & ROUNDED)
+   ========================================================== */
+
+QMenuBar {
+    background-color: {{BG_CHROME}};
+    color: {{TEXT_MAIN}};
+    border: none;
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+    spacing: 1px;
+    padding: 1px 4px;
+}
+
+QMenuBar::item {
+    background: transparent;
+    color: {{TEXT_MAIN}};
+    padding: 2px 7px;
+    margin: 0px;
+    border: none;
+    border-radius: 4px;
+}
+
+QMenuBar::item:selected {
+    background-color: {{BG_HOVER}};
+    color: {{TEXT_BRIGHT}};
+}
+
+QMenu {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_MAIN}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 6px;
+    padding: 4px;
+}
+
+QMenu::item {
+    background: transparent;
+    padding: 4px 22px 4px 8px;
+    margin: 1px;
+    border: none;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: {{BG_HOVER}};
+    color: {{TEXT_BRIGHT}};
+}
+
+QMenu::separator {
+    height: 1px;
+    background: {{BORDER_SUBTLE}};
+    margin: 4px 6px;
+}
+
+QWidget#animoiaMenuSectionContainer {
+    background: transparent;
+}
+
+QWidget#animoiaMenuSectionLine {
+    background-color: {{BORDER_SUBTLE}};
+    border: none;
+}
+
+QLabel#animoiaMenuSectionLabel {
+    color: {{TEXT_MUTED}};
+    font-weight: 600;
+    background: transparent;
+    border: none;
+    padding: 0px 2px;
+}
+
+/* ==========================================================
+   3. CHECKBOX & RADIO BUTTON (TANPA MENIMPA QTreeView/NodeView)
+   ========================================================== */
+
+QCheckBox,
+QRadioButton {
+    color: {{TEXT_MAIN}};
+    background: transparent;
+}
+
+QCheckBox:hover,
+QRadioButton:hover {
+    color: {{TEXT_BRIGHT}};
+}
+
+QCheckBox::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 3px;
+    background-color: {{BG_CHK_OFF}};
+}
+
+QCheckBox::indicator:hover {
+    border-color: {{BORDER_HOVER}};
+    background-color: {{BG_HOVER}};
+}
+
+QCheckBox::indicator:checked {
+    background-color: palette(highlight);
+    border-color: palette(link);
+    border-radius: 3px;
+    image: url("{{ICON_DIR}}/check.svg");
+}
+
+QRadioButton::indicator {
+    width: 12px;
+    height: 12px;
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 6px;
+    background-color: {{BG_CHK_OFF}};
+}
+
+QRadioButton::indicator:checked {
+    background-color: palette(highlight);
+    border: 3px solid {{TEXT_MAIN}};
+}
+
+/* ==========================================================
+   4. TOOLBAR & TOOL BUTTON (FLAT & ROUNDED, UKURAN TETAP NATIVE)
+   ========================================================== */
+
+QToolBar {
+    background-color: {{BG_CHROME}};
+    color: {{TEXT_MAIN}};
+    border: none;
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+    spacing: 2px;
+    padding: 1px 4px;
+}
+
+QToolBar::separator {
+    background-color: {{BORDER_SUBTLE}};
+    width: 1px;
+    height: 14px;
+    margin: 3px 4px;
+}
+
+QToolButton {
+    color: {{TEXT_MAIN}};
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 1px 2px;
+}
+
+QToolButton:hover {
+    background-color: {{BG_HOVER}};
+    border-color: {{BORDER_INPUT}};
+}
+
+QToolButton:checked,
+QToolButton:pressed {
+    background-color: palette(highlight);
+    border-color: palette(link);
+    color: palette(highlighted-text);
+}
+
+QToolButton:disabled {
+    color: {{TEXT_DISABLED}};
+}
+
+KisWidgetChooser,
+KisWidgetChooser QToolButton,
+KisWidgetChooser QPushButton {
+    background: transparent;
+    border: none;
+    padding: 0px;
+    margin: 0px;
+}
+
+KisWidgetChooser QToolButton:hover,
+KisWidgetChooser QPushButton:hover {
+    background-color: {{BG_HOVER}};
+    border-radius: 4px;
+}
+
+QToolButton::menu-button,
+KisToolButton::menu-button {
+    border: none;
+    background: transparent;
+    width: 8px;
+    height: 8px;
+    subcontrol-origin: padding;
+    subcontrol-position: bottom right;
+}
+
+QToolButton::menu-button:hover,
+KisToolButton::menu-button:hover {
+    background: transparent;
+}
+
+QToolButton::menu-arrow,
+KisToolButton::menu-arrow,
+QToolButton::menu-indicator,
+KisToolButton::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: bottom right;
+    right: 1px;
+    bottom: 1px;
+    width: 7px;
+    height: 7px;
+    image: url("{{ICON_DIR}}/menu-corner-arrow.svg");
+}
+
+/* ==========================================================
+   5. DROPDOWN (COMBOBOX — UKURAN SERASI DENGAN SLIDER NATIVE)
+   ========================================================== */
+
+QComboBox,
+KisCompositeOpComboBox {
+    background-color: {{BG_INPUT}};
+    color: {{TEXT_VIEW}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 5px;
+    padding: 1px 18px 1px 6px;
+}
+
+QComboBox:hover,
+KisCompositeOpComboBox:hover {
+    border-color: {{BORDER_HOVER}};
+    background-color: {{BG_HOVER}};
+}
+
+QComboBox:focus,
+KisCompositeOpComboBox:focus,
+QComboBox:on,
+KisCompositeOpComboBox:on {
+    border-color: palette(highlight);
+}
+
+QComboBox::drop-down,
+KisCompositeOpComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 16px;
+    border: none;
+    background: transparent;
+}
+
+QComboBox::down-arrow,
+KisCompositeOpComboBox::down-arrow {
+    width: 9px;
+    height: 9px;
+    image: url("{{ICON_DIR}}/chevron-down.svg");
+    subcontrol-origin: content;
+    subcontrol-position: center center;
+}
+
+QComboBox QAbstractItemView {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_MAIN}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 6px;
+    selection-background-color: palette(highlight);
+    selection-color: palette(highlighted-text);
+    outline: 0;
+    padding: 3px;
+}
+
+/* ==========================================================
+   6. INPUT, SPINBOX & SLIDER SPINBOX (FLAT + ROUNDED + PANAH TERPUSAT)
+   ========================================================== */
+
+QLineEdit,
+QSpinBox,
+QDoubleSpinBox,
+QAbstractSpinBox {
+    background-color: {{BG_INPUT}};
+    color: {{TEXT_VIEW}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 5px;
+    padding: 1px 5px;
+}
+
+QLineEdit:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QAbstractSpinBox:focus {
+    border-color: palette(highlight);
+}
+
+QAbstractSpinBox > QLineEdit {
+    background: transparent;
+    border: none;
+    padding: 0px 2px;
+    color: {{TEXT_VIEW}};
+}
+
+KisDoubleSliderSpinBox,
+KisSliderSpinBox {
+    background-color: {{BG_INPUT}};
+    color: {{TEXT_VIEW}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 5px;
+    padding: 1px;
+    selection-background-color: palette(highlight);
+    selection-color: palette(highlighted-text);
+}
+
+KisDoubleSliderSpinBox > QLineEdit,
+KisSliderSpinBox > QLineEdit {
+    background: transparent;
+    border: none;
+    padding: 0px 4px;
+    color: {{TEXT_VIEW}};
+}
+
+KisDoubleSliderSpinBox:hover,
+KisSliderSpinBox:hover,
+QSpinBox:hover,
+QDoubleSpinBox:hover {
+    border-color: {{BORDER_HOVER}};
+}
+
+KisDoubleSliderSpinBox:focus,
+KisSliderSpinBox:focus {
+    border-color: palette(highlight);
+}
+
+QAbstractSpinBox::up-button,
+QAbstractSpinBox::down-button {
+    subcontrol-origin: border;
+    background-color: transparent;
+    border: none;
+    width: 14px;
+}
+
+QAbstractSpinBox::up-button {
+    subcontrol-position: top right;
+    margin: 2px 2px 0px 0px;
+    border-top-right-radius: 3px;
+}
+
+QAbstractSpinBox::down-button {
+    subcontrol-position: bottom right;
+    margin: 0px 2px 2px 0px;
+    border-bottom-right-radius: 3px;
+}
+
+QAbstractSpinBox::up-button:hover,
+QAbstractSpinBox::down-button:hover {
+    background-color: {{BG_HOVER}};
+}
+
+QAbstractSpinBox::up-arrow {
+    image: url("{{ICON_DIR}}/chevron-up.svg");
+    width: 7px;
+    height: 7px;
+    subcontrol-origin: content;
+    subcontrol-position: center center;
+}
+
+QAbstractSpinBox::down-arrow {
+    image: url("{{ICON_DIR}}/chevron-down.svg");
+    width: 7px;
+    height: 7px;
+    subcontrol-origin: content;
+    subcontrol-position: center center;
+}
+
+/* ==========================================================
+   7. PUSH BUTTONS (FLAT & ROUNDED, UKURAN TETAP NATIVE)
+   ========================================================== */
+
+QPushButton {
+    color: {{TEXT_MAIN}};
+    background-color: {{BG_BTN}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 5px;
+    padding: 2px 8px;
+}
+
+QPushButton:hover {
+    background-color: {{BG_HOVER}};
+    border-color: {{BORDER_HOVER}};
+    color: {{TEXT_BRIGHT}};
+}
+
+QPushButton:pressed {
+    background-color: {{BG_PRESSED}};
+    border-color: palette(highlight);
+}
+
+QPushButton:checked {
+    background-color: palette(highlight);
+    border-color: palette(link);
+    color: palette(highlighted-text);
+}
+
+/* ==========================================================
+   8. TAB DOKUMEN (ROUNDED + TOP ACCENT)
+   ========================================================== */
+
+QWidget#MdiSplitTopBar {
+    background-color: {{BG_GAP}};
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+    min-height: 28px;
+}
+
+QWidget#MdiSplitTopBar QTabBar,
+MdiTabBar {
+    background: transparent;
+    max-height: 28px;
+}
+
+QWidget#MdiSplitTopBar QTabBar::tab,
+MdiTabBar::tab {
+    background-color: transparent;
+    color: {{TEXT_MUTED}};
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 0px 14px 6px 8px;
+    margin-top: 2px;
+    margin-right: 2px;
+    min-height: 18px;
+}
+
+QWidget#MdiSplitTopBar QTabBar::tab:selected,
+MdiTabBar::tab:selected {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_BRIGHT}};
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-bottom: none;
+    border-top: 2px solid palette(highlight);
+}
+
+QWidget#MdiSplitTopBar QTabBar::tab:hover:!selected,
+MdiTabBar::tab:hover:!selected {
+    background-color: {{BG_HOVER}};
+    color: {{TEXT_MAIN}};
+}
+
+MdiTabBar::close-button,
+QWidget#MdiSplitTopBar QTabBar::close-button {
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
+    position: relative;
+    top: 0px;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    margin-left: 6px;
+    border: none;
+    border-radius: 3px;
+    padding: 1px;
+    image: url("{{ICON_DIR}}/close-x.svg");
+}
+
+MdiTabBar::close-button:hover,
+QWidget#MdiSplitTopBar QTabBar::close-button:hover {
+    background-color: #8C3030;
+}
+
+MdiTabBar QToolButton#MdiTabCloseButton {
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    padding: 2px;
+    margin: 5px 6px 3px 2px;
+    min-height: 14px;
+}
+
+MdiTabBar QToolButton#MdiTabCloseButton:hover {
+    background-color: {{BG_HOVER}};
+}
+
+MdiMenuButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    min-height: 16px;
+    max-height: 26px;
+}
+
+MdiMenuButton:hover {
+    background-color: {{BG_HOVER}};
+}
+
+/* ==========================================================
+   9. BILAH TAB DOCKER (BOTTOM ACCENT)
+   ========================================================== */
+
+QMainWindow > QTabBar {
+    background-color: {{BG_CHROME}};
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+}
+
+QMainWindow > QTabBar::tab {
+    background-color: transparent;
+    color: {{TEXT_MUTED}};
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 4px 10px 4px 10px;
+    margin: 0px;
+}
+
+QMainWindow > QTabBar::tab:selected {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_BRIGHT}};
+    border-bottom: 2px solid palette(link);
+}
+
+QMainWindow > QTabBar::tab:hover:!selected {
+    background-color: {{BG_HOVER}};
+    color: {{TEXT_MAIN}};
+}
+
+/* ==========================================================
+   10. DOCKERS (PANEL ROUNDED + WARNA LATAR PLUGIN)
+   ========================================================== */
+
+QDockWidget {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_MAIN}};
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-radius: 6px;
+}
+
+QDockWidget::title {
+    background-color: {{BG_PANEL}};
+    color: {{TEXT_MUTED}};
+    border: none;
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+    padding: 3px 6px;
+    text-align: left;
+}
+
+KoDockWidgetTitleBar {
+    background-color: transparent;
+    color: {{TEXT_MUTED}};
+    border: none;
+    border-bottom: 1px solid {{BORDER_SUBTLE}};
+    margin: 0px;
+    padding: 0px;
+}
+
+KoDockWidgetTitleBar KoDockWidgetTitleBarButton {
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    padding: 0px;
+}
+
+KoDockWidgetTitleBar KoDockWidgetTitleBarButton:hover {
+    background-color: {{BG_HOVER}};
+}
+
+KoDockWidgetTitleBar KoDockWidgetTitleBarButton:checked {
+    background-color: palette(highlight);
+}
+
+QDockWidget::close-button,
+QDockWidget::float-button {
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    padding: 1px;
+}
+
+QDockWidget::close-button:hover,
+QDockWidget::float-button:hover {
+    background-color: {{BG_HOVER}};
+}
+
+/* ==========================================================
+   11. DAFTAR LAYER, TREE VIEW & COLOR PATCHES (ROUNDED TANPA UBAH PADDING BARIS)
+   ========================================================== */
+
+QTreeView,
+QListView,
+QTableView,
+NodeView {
+    background-color: {{BG_VIEW}};
+    alternate-background-color: {{BG_VIEW_ALT}};
+    color: {{TEXT_VIEW}};
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-radius: 5px;
+    selection-background-color: palette(highlight);
+    selection-color: palette(highlighted-text);
+    gridline-color: {{BORDER_SUBTLE}};
+    outline: 0;
+}
+
+QTreeView::item,
+NodeView::item,
+QListView::item {
+    border: none;
+    border-radius: 3px;
+}
+
+QTreeView::item:hover,
+NodeView::item:hover,
+QListView::item:hover {
+    background-color: {{BG_HOVER}};
+}
+
+QTreeView::branch:has-children:!has-siblings:closed,
+QTreeView::branch:closed:has-children:has-siblings {
+    image: url("{{ICON_DIR}}/chevron-right.svg");
+}
+
+QTreeView::branch:open:has-children:!has-siblings,
+QTreeView::branch:open:has-children:has-siblings {
+    image: url("{{ICON_DIR}}/chevron-down.svg");
+}
+
+KisColorPatchesTableView {
+    background-color: {{BG_GAP}};
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-radius: 4px;
+    gridline-color: {{BG_GAP}};
+    padding: 1px;
+}
+
+KisColorPatchesTableView::item {
+    border: 1px solid {{BG_GAP}};
+    border-radius: 3px;
+    padding: 1px;
+}
+
+KisColorHistory QToolButton,
+KisCommonColors QToolButton {
+    background-color: {{BG_PANEL}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-height: 0px;
+    max-width: 16px;
+    max-height: 16px;
+}
+
+KisColorHistory QToolButton:hover,
+KisCommonColors QToolButton:hover {
+    background-color: {{BG_HOVER}};
+    border-color: palette(link);
+}
+
+KisColorHistory QToolButton:pressed,
+KisCommonColors QToolButton:pressed {
+    background-color: palette(highlight);
+    border-color: palette(link);
+}
+
+/* ==========================================================
+   12. SLIDERS & SCROLLBARS (SLIM & ROUNDED)
+   ========================================================== */
+
+QSlider::groove:horizontal {
+    height: 2px;
+    background-color: {{SLIDER_GROOVE}};
+    border: none;
+    border-radius: 1px;
+    margin: 5px 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background-color: palette(highlight);
+    border-radius: 1px;
+}
+
+QSlider::handle:horizontal {
+    width: 10px;
+    height: 10px;
+    background-color: {{SLIDER_HANDLE}};
+    border: 1px solid {{SLIDER_HANDLE_BORDER}};
+    border-radius: 5px;
+    margin: -4px 0;
+}
+
+QSlider::handle:horizontal:hover {
+    background-color: {{TEXT_BRIGHT}};
+    border-color: palette(link);
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    border: none;
+    width: 6px;
+    margin: 2px 1px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    border: none;
+    height: 6px;
+    margin: 1px 2px;
+}
+
+QScrollBar::handle:vertical,
+QScrollBar::handle:horizontal {
+    background-color: {{SCROLL_HANDLE}};
+    border: none;
+    border-radius: 3px;
+    min-height: 18px;
+    min-width: 18px;
+}
+
+QScrollBar::handle:vertical:hover,
+QScrollBar::handle:horizontal:hover {
+    background-color: {{SCROLL_HOVER}};
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line,
+QScrollBar::add-page,
+QScrollBar::sub-page {
+    width: 0px;
+    height: 0px;
+    background: transparent;
+    border: none;
+}
+
+/* ==========================================================
+   13. TOOLTIPS, GROUPBOX & STATUS BAR
+   ========================================================== */
+
+QGroupBox {
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-radius: 6px;
+    margin-top: 8px;
+    padding-top: 6px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 8px;
+    padding: 0px 4px;
+    color: {{TEXT_MUTED}};
+}
+
+QToolTip {
+    background-color: {{BG_TOOLTIP}};
+    color: {{TEXT_TOOLTIP}};
+    border: 1px solid {{BORDER_INPUT}};
+    border-radius: 4px;
+    padding: 3px 6px;
+}
+
+QStatusBar {
+    background-color: {{BG_CHROME}};
+    color: {{TEXT_MUTED}};
+    border-top: 1px solid {{BORDER_SUBTLE}};
+    padding: 0px 4px;
+}
+
+QStatusBar QPushButton#memoryReportBox {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: {{TEXT_MUTED}};
+    padding: 1px 6px;
+}
+
+QStatusBar QPushButton#memoryReportBox:hover {
+    background-color: {{BG_HOVER}};
+    border-color: {{BORDER_INPUT}};
+    color: {{TEXT_BRIGHT}};
+}
+
+QStatusBar KisAngleSelectorSpinBox {
+    background-color: {{BG_INPUT}};
+    border: 1px solid {{BORDER_SUBTLE}};
+    border-radius: 5px;
+    padding: 0px 4px;
+}
+
+/* ==========================================================
+   14. ANIMATION TIMELINE & CURVES (ROUNDED SAJA, IKUTI LAYOUT NATIVE)
+   ========================================================== */
+
+KisAnimTimelineFramesView QToolButton {
+    border: none;
+    padding: 0px;
+    margin: 0px;
+    border-radius: 3px;
+}
+
+KisUtilityTitleBar QToolButton {
+    border-radius: 5px;
+    margin: 1px;
+    padding: 1px;
+}
+
+KisUtilityTitleBar QPushButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 1px;
+}
+
+KisUtilityTitleBar QPushButton:hover {
+    background-color: {{BG_HOVER}};
+    border-color: {{BORDER_INPUT}};
+}
+
+KisUtilityTitleBar QPushButton:pressed {
+    background-color: {{BG_PRESSED}};
+    border-color: palette(highlight);
+}
+
+KisAnimTimelineDockerTitlebar QPushButton,
+KisAnimCurvesDockerTitlebar QPushButton {
+    border-radius: 5px;
+}
