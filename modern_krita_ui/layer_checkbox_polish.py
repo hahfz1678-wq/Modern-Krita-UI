@@ -36,14 +36,25 @@ def get_cached_layer_overlays():
     return list(_CACHED_LAYER_OVERLAYS)
 
 
+def _is_qobject_alive(obj):
+    if obj is None:
+        return False
+    try:
+        obj.objectName()
+        return True
+    except RuntimeError:
+        return False
+
+
 class _LayerCheckboxOverlay(QWidget):
     def __init__(self, viewport, log_fn=None):
         super().__init__(viewport)
-        self.setObjectName("animoiaLayerCheckboxOverlay")
+        self.setObjectName("modernKritaUiLayerCheckboxOverlay")
         self._log_fn = log_fn
         self._logged_paint_err = False
         self._error_count = 0
         self._tripped = False
+        self._syncing_geom = False
         self._connections = []
         self.setAttribute(WA_TRANSPARENT_FOR_MOUSE, True)
         self.setFocusPolicy(NO_FOCUS)
@@ -52,46 +63,87 @@ class _LayerCheckboxOverlay(QWidget):
         self.raise_()
         _CACHED_LAYER_OVERLAYS.add(self)
 
-    def _connect_once(self, obj, sig_name):
-        if obj is None:
+    def _sync_to_viewport(self, allow_raise=True):
+        if self._tripped or self._syncing_geom:
             return
+        try:
+            vp = self.parentWidget()
+            if vp is None:
+                return
+            target = vp.rect()
+            if self.geometry() != target:
+                self._syncing_geom = True
+                try:
+                    self.setGeometry(target)
+                finally:
+                    self._syncing_geom = False
+            if allow_raise:
+                self.raise_()
+        except RuntimeError:
+            pass
+
+    def _on_scroll(self, *_args):
+        if self._tripped:
+            return
+        self._sync_to_viewport(allow_raise=False)
+        try:
+            self.update()
+        except RuntimeError:
+            pass
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        if self._tripped or self._syncing_geom:
+            return
+        vp = self.parentWidget()
+        if vp is not None and self.geometry() != vp.rect():
+            self._sync_to_viewport(allow_raise=False)
+            self.update()
+
+    def _connect_once(self, obj, sig_name, slot=None):
+        if not _is_qobject_alive(obj):
+            return
+        if slot is None:
+            slot = self.update
         alive = []
         already = False
-        for ref, sname in self._connections:
-            target = ref()
-            if target is not None:
-                alive.append((ref, sname))
-                if target is obj and sname == sig_name:
+        for target, sname, sslot in self._connections:
+            if _is_qobject_alive(target):
+                alive.append((target, sname, sslot))
+                if target is obj and sname == sig_name and sslot == slot:
                     already = True
         self._connections = alive
         if already:
             return
         try:
-            getattr(obj, sig_name).connect(self.update)
-            self._connections.append((weakref.ref(obj), sig_name))
+            getattr(obj, sig_name).connect(slot)
+            self._connections.append((obj, sig_name, slot))
         except Exception:
             pass
 
     def cleanup_hooks(self):
-        for ref, sig_name in self._connections:
-            obj = ref()
-            if obj is not None:
+        for obj, sig_name, slot in self._connections:
+            if _is_qobject_alive(obj):
                 try:
-                    getattr(obj, sig_name).disconnect(self.update)
+                    getattr(obj, sig_name).disconnect(slot)
                 except (TypeError, RuntimeError, AttributeError):
                     pass
         self._connections.clear()
 
     def _ensure_hooks(self, nv, model, sel_model):
-        self._connect_once(sel_model, "selectionChanged")
+        self._connect_once(sel_model, "selectionChanged", self.update)
         for sig_name in ("dataChanged", "layoutChanged", "rowsInserted", "rowsRemoved", "modelReset"):
-            self._connect_once(model, sig_name)
+            self._connect_once(model, sig_name, self.update)
         try:
-            self._connect_once(nv.verticalScrollBar(), "valueChanged")
+            self._connect_once(nv.verticalScrollBar(), "valueChanged", self._on_scroll)
+        except Exception:
+            pass
+        try:
+            self._connect_once(nv.horizontalScrollBar(), "valueChanged", self._on_scroll)
         except Exception:
             pass
         for sig_name in ("expanded", "collapsed"):
-            self._connect_once(nv, sig_name)
+            self._connect_once(nv, sig_name, self._on_scroll)
 
     def _draw_checkbox(self, painter, cell_rect, checked, hovered, tokens):
         size = min(16.0, float(cell_rect.width() - 2), float(cell_rect.height() - 2))
@@ -143,6 +195,10 @@ class _LayerCheckboxOverlay(QWidget):
         vp = self.parentWidget()
         nv = vp.parentWidget() if vp is not None else None
         if vp is None or nv is None or not nv.isVisible():
+            return
+
+        if self.geometry() != vp.rect():
+            QTimer.singleShot(0, self._on_scroll)
             return
 
         painter = None
@@ -215,8 +271,7 @@ class _ViewportResizeSync(QObject):
             if vp is not None and obj == vp and self._overlay is not None:
                 etype = event.type()
                 if etype == EVENT_RESIZE or etype == EVENT_SHOW:
-                    self._overlay.setGeometry(vp.rect())
-                    self._overlay.raise_()
+                    self._overlay._sync_to_viewport(allow_raise=True)
                     self._overlay.update()
                 elif etype in (EVENT_MOUSE_MOVE, EVENT_LEAVE, EVENT_MOUSE_BUTTON_RELEASE, EVENT_WHEEL):
                     self._overlay.update()
@@ -250,6 +305,7 @@ def detach_layer_overlay(overlay):
     sync = pair[1] if pair else None
     _CACHED_LAYER_OVERLAYS.discard(overlay)
     try:
+        overlay._tripped = True
         overlay.cleanup_hooks()
         vp = overlay.parentWidget()
         if vp is not None:
@@ -258,7 +314,7 @@ def detach_layer_overlay(overlay):
                     vp.removeEventFilter(sync)
                 except RuntimeError:
                     pass
-            vp.setProperty("_animoia_layer_chk_overlay", None)
+            vp.setProperty("_modern_krita_ui_layer_chk_overlay", None)
             vp.update()
         overlay.hide()
         overlay.setParent(None)
@@ -284,37 +340,21 @@ def detach_layer_checkbox_polish(root_widget=None):
 
 
 def apply_layer_checkbox_polish(root_widget, log_fn=None):
-    if root_widget is None:
+    if root_widget is None or _class_name(root_widget) != "NodeView":
         return 0
 
-    count = 0
-    candidates = [root_widget]
-    try:
-        candidates.extend(root_widget.findChildren(QWidget))
-    except RuntimeError:
+    vp = root_widget.viewport()
+    if vp is None or vp.property("_modern_krita_ui_layer_chk_overlay"):
         return 0
+
+    overlay = _LayerCheckboxOverlay(vp, log_fn=log_fn)
+    sync = _ViewportResizeSync(vp, overlay)
+    vp.installEventFilter(sync)
+    vp.setProperty("_modern_krita_ui_layer_chk_overlay", True)
+    key = id(overlay)
+    _KEEP_ALIVE[key] = (overlay, sync)
+    try:
+        overlay.destroyed.connect(lambda _o=None, k=key: _KEEP_ALIVE.pop(k, None))
     except Exception:
         pass
-
-    for widget in candidates:
-        if _class_name(widget) != "NodeView":
-            continue
-        vp = widget.viewport()
-        if vp is None:
-            continue
-        if vp.property("_animoia_layer_chk_overlay"):
-            continue
-
-        overlay = _LayerCheckboxOverlay(vp, log_fn=log_fn)
-        sync = _ViewportResizeSync(vp, overlay)
-        vp.installEventFilter(sync)
-        vp.setProperty("_animoia_layer_chk_overlay", True)
-        key = id(overlay)
-        _KEEP_ALIVE[key] = (overlay, sync)
-        try:
-            overlay.destroyed.connect(lambda _o=None, k=key: _KEEP_ALIVE.pop(k, None))
-        except Exception:
-            pass
-        count += 1
-
-    return count
+    return 1
