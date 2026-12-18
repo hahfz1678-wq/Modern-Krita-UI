@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Masking Strategy Engine untuk memilih metode modifikasi UI berdasarkan karakteristik widget."""
 
-from .qt_compat import QMenu
+from .qt_compat import QMainWindow, QMenu, QMenuBar, QWidget
 from .slider_polish import apply_slider_corner_polish, detach_slider_corner_polish
 from .layer_checkbox_polish import apply_layer_checkbox_polish, detach_layer_checkbox_polish
 from .menu_polish import apply_menu_section_polish, detach_menu_section_polish
@@ -22,6 +22,63 @@ def _class_name(obj):
         return str(meta.className()) if meta else type(obj).__name__
     except Exception:
         return type(obj).__name__
+
+
+def is_protected_canvas_widget(widget):
+    """Treat every QMainWindow central-widget branch as a protected canvas zone."""
+    if not isinstance(widget, QWidget):
+        return False
+
+    candidate = widget
+    while candidate is not None:
+        if isinstance(candidate, QMainWindow):
+            try:
+                central = candidate.centralWidget()
+                if central is not None and (widget == central or central.isAncestorOf(widget)):
+                    return True
+            except RuntimeError:
+                return True
+        try:
+            candidate = candidate.parentWidget()
+        except RuntimeError:
+            return True
+    return False
+
+
+def iter_relevant_widgets(root_widget):
+    """Walk a UI root without entering any QMainWindow central-widget subtree."""
+    if not isinstance(root_widget, QWidget) or is_protected_canvas_widget(root_widget):
+        return
+
+    pending = [root_widget]
+    seen = set()
+    while pending:
+        widget = pending.pop()
+        if is_protected_canvas_widget(widget):
+            continue
+        if widget in seen:
+            continue
+        seen.add(widget)
+        yield widget
+        try:
+            children = widget.children()
+        except RuntimeError:
+            children = []
+        for child in reversed(children):
+            if isinstance(child, QWidget) and not is_protected_canvas_widget(child):
+                pending.append(child)
+        if isinstance(widget, (QMenu, QMenuBar)):
+            try:
+                actions = widget.actions()
+            except RuntimeError:
+                actions = []
+            for action in actions:
+                try:
+                    submenu = action.menu()
+                except RuntimeError:
+                    continue
+                if isinstance(submenu, QWidget) and not is_protected_canvas_widget(submenu):
+                    pending.append(submenu)
 
 
 class MaskingStrategy:
@@ -94,21 +151,17 @@ class MaskingStrategyEngine:
 
     def apply_to_root(self, root_widget, recovery_mgr=None, log_fn=None):
         results = {}
-        if root_widget is None:
+        if not isinstance(root_widget, QWidget) or is_protected_canvas_widget(root_widget):
             return results
-        for strategy in self.get_strategies(scope=SCOPE_WIDGET):
-            if recovery_mgr is not None and recovery_mgr.is_component_disabled(strategy.name):
-                continue
-            if not callable(strategy.attach_fn):
-                continue
-            try:
-                count = strategy.attach_fn(root_widget, log_fn=log_fn)
-                results[strategy.name] = count if isinstance(count, int) else 0
-            except Exception as err:
-                if recovery_mgr is not None:
-                    recovery_mgr.record_error(strategy.name, err)
-                elif callable(log_fn):
-                    log_fn(f"ERROR strategy [{strategy.name}]: {type(err).__name__}: {err}")
+        for widget in iter_relevant_widgets(root_widget):
+            applied = self.apply_to_widget(
+                widget,
+                recovery_mgr=recovery_mgr,
+                log_fn=log_fn,
+                recursive=False,
+            )
+            for name, count in applied.items():
+                results[name] = results.get(name, 0) + count
         return results
 
     def apply_to_widget(self, widget, recovery_mgr=None, log_fn=None, recursive=False):
