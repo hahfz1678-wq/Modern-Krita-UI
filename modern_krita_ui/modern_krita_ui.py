@@ -10,7 +10,8 @@ from krita import Extension
 from .qt_compat import (
     QApplication,
     QObject,
-    QWidget,
+    QMainWindow,
+    QDialog,
     QPalette,
     QAbstractButton,
     QAbstractItemView,
@@ -30,7 +31,7 @@ from .qt_compat import (
     PALETTE_HIGHLIGHT,
 )
 from .theme_palette import (
-    build_animoia_palette,
+    build_modern_krita_ui_palette,
     capture_native_theme,
     generate_runtime_icons,
     get_active_native_theme_name,
@@ -46,15 +47,21 @@ from .slider_polish import (
 from .layer_checkbox_polish import get_cached_layer_overlays
 from .recovery import UIRecoveryManager
 try:
-    from .recovery import snapshot_custom_fonts, restore_custom_fonts, sync_dock_child_fonts
+    from .recovery import snapshot_custom_fonts, restore_custom_fonts
 except ImportError:
     def snapshot_custom_fonts(_app):
         return []
     def restore_custom_fonts(_saved):
         pass
-    def sync_dock_child_fonts(_app, reset_only=False):
-        pass
-from .strategy_engine import create_default_strategy_engine
+from .global_font_settings import (
+    GlobalFontSettingsDialog,
+    build_global_font_qss,
+    load_global_font_settings,
+    make_global_font,
+    reset_global_font_settings,
+    save_global_font_settings,
+)
+from .strategy_engine import create_default_strategy_engine, iter_relevant_widgets
 from .behavior_engine import BehaviorEngine
 
 
@@ -89,7 +96,7 @@ class ModernKritaUI(Extension):
         self._style_path = base_dir / "styles" / "modern_krita_ui.qss"
         self._icons_dir = base_dir / "styles" / "icons"
         self._qss_template = None
-        self._animoia_qss_active = False
+        self._modern_krita_ui_qss_active = False
         self._applying_theme = False
         self._last_applied_sig = None
         self._last_qss_text = None
@@ -100,6 +107,8 @@ class ModernKritaUI(Extension):
         self._ui_enabled = True
         self._missed_palette_event = False
         self._resync_attempts = 0
+        self._global_font_settings = None
+        self._global_font_qss = ""
 
         self._log_path = (
             get_plugin_data_dir()
@@ -193,10 +202,7 @@ class ModernKritaUI(Extension):
         for top in app.topLevelWidgets():
             if top is None or not top.isVisible():
                 continue
-            try:
-                widgets = top.findChildren(QWidget)
-            except Exception:
-                continue
+            widgets = iter_relevant_widgets(top)
             for w in widgets:
                 wid = id(w)
                 if wid in repolished:
@@ -249,7 +255,7 @@ class ModernKritaUI(Extension):
 
         t0 = time.perf_counter()
         tokens = resolve_active_ui_tokens()
-        pal = build_animoia_palette(tokens)
+        pal = build_modern_krita_ui_palette(tokens)
         new_sig = self._palette_sig(pal)
 
         pal_ms = 0.0
@@ -274,7 +280,7 @@ class ModernKritaUI(Extension):
             need_qss = initial_startup or force_qss or (self._last_text_on_accent != tokens["text_on_accent"])
             did_qss = False
             if template is not None:
-                can_write_qss = (not app.styleSheet().strip()) or self._animoia_qss_active
+                can_write_qss = (not app.styleSheet().strip()) or self._modern_krita_ui_qss_active
                 if can_write_qss and need_qss:
                     active_icon_dir = generate_runtime_icons(self._icons_dir, tokens)
                     stylesheet = template
@@ -305,6 +311,7 @@ class ModernKritaUI(Extension):
                         "TEXT_MUTED": tokens["text_muted"],
                         "TEXT_DISABLED": tokens["text_disabled"],
                         "TEXT_TOOLTIP": tokens["text_tooltip"],
+                        "GLOBAL_FONT_RULES": self._global_font_qss,
                     }
                     for key, val in qss_vars.items():
                         stylesheet = stylesheet.replace("{{" + key + "}}", val)
@@ -315,18 +322,15 @@ class ModernKritaUI(Extension):
                         app.setStyleSheet(stylesheet)
                         qss_ms = (time.perf_counter() - tq) * 1000.0
                         if not initial_startup:
-                            if hasattr(self._recovery, "restore_baseline_app_font"):
-                                self._recovery.restore_baseline_app_font(app)
                             restore_custom_fonts(saved_fonts)
-                            sync_dock_child_fonts(app, reset_only=False)
                         self._last_qss_text = stylesheet
                         self._last_text_on_accent = tokens["text_on_accent"]
-                        self._animoia_qss_active = True
+                        self._modern_krita_ui_qss_active = True
                         self._recovery.set_plugin_owns_qss(True)
                         did_qss = True
                         if initial_startup:
                             self._log(
-                                f"Modern Krita UI v1.1.0 stylesheet loaded "
+                                f"Modern Krita UI v1.2.0 stylesheet loaded "
                                 f"(theme={tokens['theme_name']}, accent={tokens['accent']})."
                             )
                 elif initial_startup:
@@ -415,11 +419,12 @@ class ModernKritaUI(Extension):
         self._schedule_theme_sync(reason="kritarc")
 
     def _hook_krita_theme_menu(self, qwin):
-        if qwin is None or qwin.property("_animoia_theme_menu_hooked"):
+        if qwin is None or qwin.property("_modern_krita_ui_theme_menu_hooked"):
             return
         try:
-            menus = list(qwin.findChildren(QMenu))
-            mb = qwin.findChild(QMenuBar)
+            safe_widgets = list(iter_relevant_widgets(qwin))
+            menus = [widget for widget in safe_widgets if isinstance(widget, QMenu)]
+            mb = next((widget for widget in safe_widgets if isinstance(widget, QMenuBar)), None)
             if mb is not None:
                 stack = [a.menu() for a in mb.actions() if a.menu() is not None]
                 seen_ids = {id(m) for m in menus}
@@ -455,7 +460,7 @@ class ModernKritaUI(Extension):
                 )
                 if title != "scripts" and (title in ("theme", "themes") or "theme" in oname or theme_hits >= 2):
                     menu.triggered.connect(self._on_theme_menu_triggered)
-                    qwin.setProperty("_animoia_theme_menu_hooked", True)
+                    qwin.setProperty("_modern_krita_ui_theme_menu_hooked", True)
                     self._log(f"Theme menu hooked (title='{menu.title()}', actions={len(acts)}).")
                     break
         except Exception:
@@ -558,11 +563,12 @@ class ModernKritaUI(Extension):
         except Exception as error:
             self._log(f"WARN capture Krita native theme: {error}")
 
+        self._apply_saved_global_font(app)
         ms = self._apply_theme_tokens(app, initial_startup=True, force_qss=True)
         self._log(f"Initial theme setup finished in {ms:.1f}ms.")
         self._log(f"Strategy engine ready: {self._strategy_engine.summary_line()}")
         self._behavior_engine.attach(app)
-        self._log("Behavior engine attached (dynamic EVENT_SHOW watcher active).")
+        self._log("Behavior engine attached (selective canvas-isolated widget monitoring active).")
 
         try:
             app.paletteChanged.connect(lambda _pal: self._schedule_theme_sync(reason="paletteChanged"))
@@ -576,8 +582,9 @@ class ModernKritaUI(Extension):
 
     def _on_app_quit(self):
         try:
-            self._behavior_engine.detach(QApplication.instance())
-            self._recovery.detach_components(self._detach_callbacks(), root_widget=None)
+            app = QApplication.instance()
+            self._behavior_engine.detach(app)
+            self._recovery.restore_native_ui(app, self._detach_callbacks())
         except Exception:
             pass
 
@@ -597,16 +604,15 @@ class ModernKritaUI(Extension):
         for top in tops:
             if top is None:
                 continue
-            self._hook_krita_theme_menu(top)
-            applied = self._strategy_engine.apply_to_root(
-                top,
-                recovery_mgr=self._recovery,
-                log_fn=self._log,
-            )
+            if isinstance(top, QMainWindow):
+                self._hook_krita_theme_menu(top)
+                applied = self._behavior_engine.watch_window(top)
+            elif isinstance(top, QDialog):
+                applied = self._behavior_engine.watch_widget(top)
+            else:
+                continue
             for name, count in applied.items():
                 totals[name] = totals.get(name, 0) + count
-
-        sync_dock_child_fonts(app, reset_only=False)
 
         if totals.get("slider_polish", 0) > 0:
             self._log(f"Slider corner polish applied to {totals['slider_polish']} widget(s).")
@@ -628,13 +634,27 @@ class ModernKritaUI(Extension):
             self._log(f"Failed to register accent action: {error}")
 
         try:
+            font_action = window.createAction(
+                "modern_krita_ui_global_font_settings",
+                "Modern Krita UI: Global Font Settings...",
+                "tools/scripts"
+            )
+            font_action.triggered.connect(self._open_global_font_settings)
+            self._log("Action 'Modern Krita UI: Global Font Settings...' registered in tools/scripts.")
+        except Exception as error:
+            self._log(f"Failed to register global font settings action: {error}")
+
+        qwin = None
+        try:
             qwin = window.qwindow()
-            if qwin is not None and not qwin.property("_animoia_palette_watcher"):
+            if qwin is not None and not qwin.property("_modern_krita_ui_palette_watcher"):
                 watcher = _PaletteChangeWatcher(qwin, self)
                 qwin.installEventFilter(watcher)
-                qwin.setProperty("_animoia_palette_watcher", watcher)
+                qwin.setProperty("_modern_krita_ui_palette_watcher", watcher)
         except Exception:
             pass
+        if qwin is not None:
+            self._behavior_engine.watch_window(qwin)
 
         for delay in (250, 1000, 2500):
             QTimer.singleShot(delay, self._polish_all_windows)
@@ -646,9 +666,92 @@ class ModernKritaUI(Extension):
             app = QApplication.instance()
             parent = app.activeWindow() if app is not None else None
             dlg = ModernKritaAccentDialog(parent=parent, on_change=self.reapply_accent_live)
+            self._behavior_engine.watch_widget(dlg)
             try:
                 dlg.exec()
             finally:
                 dlg.deleteLater()
         except Exception as error:
             self._log(f"Failed to open accent dialog: {type(error).__name__}: {error}")
+
+    def _apply_saved_global_font(self, app):
+        try:
+            settings = load_global_font_settings()
+            if settings is None:
+                return
+            base_font = self._recovery.baseline_app_font()
+            if base_font is None:
+                self._log("WARN: Saved global font ignored; Krita baseline font is unavailable.")
+                return
+            font = make_global_font(base_font, settings["family"], settings["point_size"])
+            font_qss = build_global_font_qss(settings)
+            app.setFont(font)
+            self._global_font_settings = settings
+            self._global_font_qss = font_qss
+            self._log(
+                "Saved global font applied: {} {}pt.".format(
+                    settings["family"], settings["point_size"]
+                )
+            )
+        except (OSError, ValueError) as error:
+            self._log(f"WARN: Saved global font settings ignored: {error}")
+
+    def _apply_global_font(self, family, point_size):
+        app = QApplication.instance()
+        if app is None:
+            raise RuntimeError("Krita's application instance is unavailable.")
+        base_font = self._recovery.baseline_app_font()
+        if base_font is None:
+            raise RuntimeError("Krita's original font has not been captured.")
+        font = make_global_font(base_font, family, point_size)
+        font_qss = build_global_font_qss({"family": family, "point_size": point_size})
+        settings = save_global_font_settings(family, point_size)
+        app.setFont(font)
+        self._global_font_settings = settings
+        self._global_font_qss = font_qss
+        self._apply_theme_tokens(app, initial_startup=False, force_qss=True)
+        self._log(
+            "Global font applied: {} {}pt.".format(
+                settings["family"], settings["point_size"]
+            )
+        )
+
+    def _reset_global_font(self):
+        app = QApplication.instance()
+        if app is None:
+            raise RuntimeError("Krita's application instance is unavailable.")
+        if not self._recovery.baseline_app_font():
+            raise RuntimeError("Krita's original font has not been captured.")
+        reset_global_font_settings()
+        self._recovery.restore_baseline_app_font(app)
+        self._global_font_settings = None
+        self._global_font_qss = ""
+        self._apply_theme_tokens(app, initial_startup=False, force_qss=True)
+        self._log("Global font reset to Krita's original font.")
+
+    def _open_global_font_settings(self):
+        try:
+            base_font = self._recovery.baseline_app_font()
+            if base_font is None:
+                raise RuntimeError("Krita's original font has not been captured.")
+            settings = self._global_font_settings
+            if settings is None:
+                try:
+                    settings = load_global_font_settings()
+                except ValueError as error:
+                    self._log(f"WARN: Invalid saved global font settings: {error}")
+            app = QApplication.instance()
+            parent = app.activeWindow() if app is not None else None
+            dialog = GlobalFontSettingsDialog(
+                base_font,
+                current_settings=settings,
+                on_apply=self._apply_global_font,
+                on_reset=self._reset_global_font,
+                parent=parent,
+            )
+            try:
+                dialog.exec()
+            finally:
+                dialog.deleteLater()
+        except (OSError, RuntimeError, ValueError) as error:
+            self._log(f"ERROR opening global font settings: {error}")
